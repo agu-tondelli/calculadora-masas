@@ -127,28 +127,40 @@ table.ing tr.tot td{border-top:2px solid var(--fg);font-weight:600}
 .actions{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
 .toast{font-size:.8rem;color:var(--accent);align-self:center}
 @media (prefers-reduced-motion:no-preference){.scale .hd .big{transition:color .2s}}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.lang button{border:0;background:transparent;color:var(--muted);padding:6px 11px;font:600 .75rem/1 var(--f-num);letter-spacing:.04em;cursor:pointer}
+.lang button+button{border-left:1px solid var(--line)}
+.lang button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
 </style>
 
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="ttl"><div class="brand"><svg class="logo" viewBox="0 0 100 100" width="44" height="44" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#e3ebd3"/><rect x="14" y="58" width="72" height="27" rx="8" fill="#4a6a22"/><rect x="22" y="64.5" width="36" height="13.5" rx="2.5" fill="#1b2a1e"/><text x="40" y="74.8" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="8.5" fill="#b8ff9f">250g</text><circle cx="70" cy="71.2" r="4.5" fill="#a8610f"/><rect x="18" y="52" width="64" height="6" rx="3" fill="#38521a"/><ellipse cx="50" cy="50.9" rx="19" ry="3.9" fill="rgba(40,50,20,.18)"/><ellipse cx="50" cy="39" rx="20" ry="14" fill="#c99a52"/><ellipse cx="48.8" cy="37.6" rx="18.4" ry="12" fill="#e6c07f"/><ellipse cx="43" cy="33.1" rx="6.8" ry="2.8" fill="#f7e6c2"/></svg><h1>Calculadora de masas</h1></div><div class="sync" id="sync"><i></i><span>Cargando tus recetas…</span></div></div>
-    <button class="btn small newbtn" id="nueva" aria-expanded="false">+ Nueva receta</button>
+    <div class="ttl"><div class="brand"><svg class="logo" viewBox="0 0 100 100" width="44" height="44" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#e3ebd3"/><rect x="14" y="58" width="72" height="27" rx="8" fill="#4a6a22"/><rect x="22" y="64.5" width="36" height="13.5" rx="2.5" fill="#1b2a1e"/><text x="40" y="74.8" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="8.5" fill="#b8ff9f">250g</text><circle cx="70" cy="71.2" r="4.5" fill="#a8610f"/><rect x="18" y="52" width="64" height="6" rx="3" fill="#38521a"/><ellipse cx="50" cy="50.9" rx="19" ry="3.9" fill="rgba(40,50,20,.18)"/><ellipse cx="50" cy="39" rx="20" ry="14" fill="#c99a52"/><ellipse cx="48.8" cy="37.6" rx="18.4" ry="12" fill="#e6c07f"/><ellipse cx="43" cy="33.1" rx="6.8" ry="2.8" fill="#f7e6c2"/></svg><h1 data-i18n="title">Calculadora de masas</h1></div><div class="sync" id="sync"><i></i><span>Cargando tus recetas…</span></div></div>
+    <div class="side">
+      <div class="lang" role="group" id="langGroup" aria-label="Idioma">
+        <button type="button" data-lang="es" title="Español" aria-pressed="true">ES</button>
+        <button type="button" data-lang="it" title="Italiano" aria-pressed="false">IT</button>
+        <button type="button" data-lang="en" title="English" aria-pressed="false">EN</button>
+      </div>
+      <button class="btn small newbtn" id="nueva" aria-expanded="false" data-i18n="newRecipe">+ Nueva receta</button>
+    </div>
   </header>
 
   <div class="recipebar">
     <div class="row">
-      <select id="receta" aria-label="Receta"></select>
+      <select id="receta" aria-label="Receta" data-i18n-aria="recipe"></select>
     </div>
     <div class="row" id="nuevaPanel" hidden>
-      <input type="text" id="nombre" aria-label="Nombre de la nueva receta" placeholder="Nombre de la nueva receta">
-      <button class="btn primary" id="guardar">Crear</button>
-      <button class="btn" id="cancelar">Cancelar</button>
-      <p class="hint" style="margin:0;flex-basis:100%">Arranca con lo que tenés cargado ahora; después la ajustás y se guarda sola.</p>
+      <input type="text" id="nombre" aria-label="Nombre de la nueva receta" placeholder="Nombre de la nueva receta" data-i18n-aria="newName" data-i18n-ph="newName">
+      <button class="btn primary" id="guardar" data-i18n="create">Crear</button>
+      <button class="btn" id="cancelar" data-i18n="cancel">Cancelar</button>
+      <p class="hint" style="margin:0;flex-basis:100%" data-i18n="newHint">Arranca con lo que tenés cargado ahora; después la ajustás y se guarda sola.</p>
     </div>
     <div class="row" id="mineRow" hidden>
-      <span class="hint" style="margin:0;flex:1">Tu receta: los cambios se guardan solos.</span>
+      <span class="hint" style="margin:0;flex:1" data-i18n="mineHint">Tu receta: los cambios se guardan solos.</span>
       <button class="btn small danger" id="eliminar">Eliminar</button>
     </div>
     <span class="toast" id="toast" aria-live="polite"></span>
@@ -164,57 +176,219 @@ table.ing tr.tot td{border-top:2px solid var(--fg);font-weight:600}
 (function(){
 "use strict";
 
+/* ---------- Idioma ---------- */
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+const LANGS = ["es","it","en"];
+let LANG = LANGS.includes(lsGet("masas.lang")) ? lsGet("masas.lang") : "es";
+const LOCALE = {es:"es-ES", it:"it-IT", en:"en-GB"};
+const lc = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+
+/* Textos fijos de la interfaz */
+const T = {
+ es:{
+  title:"Calculadora de masas", lang:"Idioma", newRecipe:"+ Nueva receta", recipe:"Receta", newName:"Nombre de la nueva receta",
+  create:"Crear", cancel:"Cancelar", newHint:"Arranca con lo que tenés cargado ahora; después la ajustás y se guarda sola.",
+  mineHint:"Tu receta: los cambios se guardan solos.", del:"Eliminar", delConfirm:"Tocá de nuevo para eliminar", deleted:"Eliminada",
+  created:n=>`Receta creada: ${n}`, defaultName:"Mi receta", grpBase:"Base", grpMine:"Mis recetas", grpMineEmpty:"Mis recetas (todavía ninguna)", unsaved:"Sin guardar",
+  loading:"Cargando tus recetas…", syncOk:"Recetas guardadas en tu cuenta", syncSaveErr:"No pude guardar en tu cuenta; quedan en este dispositivo",
+  syncLocal:"Recetas guardadas en este dispositivo", syncing:"Sincronizando…", syncOffline:"Sin conexión con tu cuenta por ahora; uso la copia de este dispositivo",
+  syncFail:"No pude conectar con tu cuenta; las recetas quedan en este dispositivo",
+  qty:"Cantidad", byPieces:"Por bollos o piezas", byFlour:"Por harina", pieces:"Bollos / piezas", pieceWeight:"Peso de cada una", waste:"Margen por pérdidas", totalFlour:"Harina total",
+  formula:"Fórmula (% sobre la harina)", hydration:"Hidratación", salt:"Sal", oil:"Aceite", flours:"Harinas", flourNamePh:"Nombre de la harina", flourN:i=>`Harina ${i}`,
+  pct:"Porcentaje", removeFlour:"Quitar harina", otherFlour:"Otra…", addFlour:"+ Agregar harina", whole:"Integral", noWhole:"Sin integral",
+  wholeHint:"Con integral sube la hidratación: unos 0,15 puntos por cada 1 % de integral (al tocar estos botones ya la ajusto). La integral fermenta algo más rápido y la masa queda más corta, así que conviene estirarla con cuidado.",
+  wholePick:"Elegí cuánta integral querés y ajusto harinas e hidratación.",
+  leavening:"Leudado", segFresh:"Fresca", segInst:"Seca instantánea (IDY)", segActive:"Seca activa", segSour:"Masa madre",
+  levFresh:"Levadura fresca", levInst:"Levadura seca instantánea (IDY)", levActive:"Levadura seca activa", levSour:"Masa madre",
+  starterHydr:"Hidratación de la masa madre",
+  starterHint:"El % de masa madre es su peso sobre la harina total. Con 20 % y la masa madre en su punto, a 24 °C el bloque suele llevar entre 4 y 6 h.",
+  preferment:"Prefermento", direct:"Directo", pfThe:{biga:"la biga", poolish:"la poolish", masamadre:"la masa madre"},
+  pfFlour:p=>`Harina en ${T.es.pfThe[p]}`, pfHydr:"Su hidratación", pfYeast:"Su levadura (en fresca)", hours:"Horas", temperature:"Temperatura",
+  extraYeast:n=>`${n} extra al amasar`,
+  pfHint:p=>`Los % de ${T.es.pfThe[p]} son sobre su propia harina; la levadura se expresa en fresca y se convierte al tipo elegido. La levadura extra va sobre la harina total.`,
+  autoYeast:"Calcular la levadura según tiempo y temperatura",
+  estimate:(p,n,f)=>`Estimado: <b>${p}</b> de ${lc(n)}${f?` (${f} en fresca)`:""}. Es un punto de partida: la harina, la sal y tu heladera cambian el resultado.`,
+  timeTemp:"Tiempo y temperatura", afterMix:" (después del amasado final)", stage:"Etapa", stageN:i=>`Etapa ${i}`, removeStage:"Quitar etapa", addStage:"+ Agregar etapa",
+  refs:"Referencias: ambiente 20–24 °C, heladera 4 °C, bodega o vinoteca 12–16 °C.", coldHours:"Horas de frío",
+  water:"Temperatura del agua", waterTarget:"Masa al terminar", ambient:"Ambiente", flourT:"Harina", friction:"Fricción del amasado",
+  frictionHint:"Fricción: a mano 1–3 °C, amasadora espiral 6–10 °C, Thermomix o batidora de brazo 10–14 °C.",
+  useWater:(w,p)=>`Usá agua a <b>${w} °C</b>` + (p?` (contando ${T.es.pfThe[p]} a temperatura ambiente).`:"."),
+  coldWater:" Es muy fría: usá agua de la heladera y algo de hielo, o enfriá la harina.",
+  totalDough:"Masa total", flourMeta:"harina", hydrMeta:"hidr.", plan:"Plan", startAt:"Empiezo a las", at:"a",
+  endOoni:"Estirar y al Ooni", endOven:"Al horno", endReady:"Lista para estirar", copy:"Copiar receta", copied:"Copiada",
+  flourSum:p=>`Las harinas suman ${p}. Las repartí en proporción para llegar al 100 %.`,
+  waterIng:"Agua", oliveOil:"Aceite de oliva", sugar:"Azúcar o malta", total:"Total",
+  starterRow:h=>`Masa madre (${h} hidr.)`,
+  starterNote:(f,w,F,H)=>`La masa madre aporta ${f} g de harina y ${w} g de agua; ya están descontados. Harina total ${F} g, hidratación total ${H}.`,
+  starterWarn:"La masa madre ya trae más agua que la hidratación que pusiste. Subí la hidratación o bajá el % de masa madre.",
+  pfTotal:n=>`Total ${lc(n)}`, finalMix:"Amasado final", pfAll:n=>`${n} (toda)`,
+  pfNote:(F,H,yn,y,yp)=>`Harina total ${F} g · hidratación total ${H} · ${lc(yn)} total ${y} g (${yp}).`,
+  pfWarn:p=>`${T.es.pfThe[p].replace(/^l/,"L")} ya trae más agua que la masa entera. Subí la hidratación o bajá el % de ${T.es.pfThe[p]}.`,
+  yeastHigh:"Con tan poco tiempo la levadura estimada pasa del 3 % (en fresca). Conviene alargar la fermentación.",
+  yeastLow:"Fermentación muy larga: la cantidad de levadura es mínima y la estimación es poco precisa. Pesala con balanza de 0,01 g o diluila en el agua."
+ },
+ it:{
+  title:"Calcolatore di impasti", lang:"Lingua", newRecipe:"+ Nuova ricetta", recipe:"Ricetta", newName:"Nome della nuova ricetta",
+  create:"Crea", cancel:"Annulla", newHint:"Parte da quello che hai inserito ora; poi la modifichi e si salva da sola.",
+  mineHint:"La tua ricetta: le modifiche si salvano da sole.", del:"Elimina", delConfirm:"Tocca di nuovo per eliminare", deleted:"Eliminata",
+  created:n=>`Ricetta creata: ${n}`, defaultName:"La mia ricetta", grpBase:"Base", grpMine:"Le mie ricette", grpMineEmpty:"Le mie ricette (ancora nessuna)", unsaved:"Non salvata",
+  loading:"Carico le tue ricette…", syncOk:"Ricette salvate nel tuo account", syncSaveErr:"Non sono riuscito a salvare nel tuo account; restano su questo dispositivo",
+  syncLocal:"Ricette salvate su questo dispositivo", syncing:"Sincronizzazione…", syncOffline:"Per ora nessuna connessione al tuo account; uso la copia di questo dispositivo",
+  syncFail:"Non riesco a collegarmi al tuo account; le ricette restano su questo dispositivo",
+  qty:"Quantità", byPieces:"Per panetti o pezzi", byFlour:"Per farina", pieces:"Panetti / pezzi", pieceWeight:"Peso di ciascuno", waste:"Margine per perdite", totalFlour:"Farina totale",
+  formula:"Formula (% sulla farina)", hydration:"Idratazione", salt:"Sale", oil:"Olio", flours:"Farine", flourNamePh:"Nome della farina", flourN:i=>`Farina ${i}`,
+  pct:"Percentuale", removeFlour:"Rimuovi farina", otherFlour:"Altra…", addFlour:"+ Aggiungi farina", whole:"Integrale", noWhole:"Senza integrale",
+  wholeHint:"Con l'integrale sale l'idratazione: circa 0,15 punti per ogni 1 % di integrale (toccando questi pulsanti la regolo già). L'integrale fermenta un po' più in fretta e l'impasto è meno estensibile, quindi conviene stenderlo con cura.",
+  wholePick:"Scegli quanta integrale vuoi e regolo farine e idratazione.",
+  leavening:"Lievitazione", segFresh:"Fresco", segInst:"Secco istantaneo (IDY)", segActive:"Secco attivo", segSour:"Lievito madre",
+  levFresh:"Lievito di birra fresco", levInst:"Lievito secco istantaneo (IDY)", levActive:"Lievito secco attivo", levSour:"Lievito madre",
+  starterHydr:"Idratazione del lievito madre",
+  starterHint:"La % di lievito madre è il suo peso sulla farina totale. Con il 20 % e il lievito madre in forma, a 24 °C la puntata dura di solito tra 4 e 6 h.",
+  preferment:"Prefermento", direct:"Diretto", pfThe:{biga:"la biga", poolish:"il poolish", masamadre:"il lievito madre"},
+  pfIn:{biga:"nella biga", poolish:"nel poolish"}, pfOf:{biga:"della biga", poolish:"del poolish"},
+  pfFlour:p=>`Farina ${T.it.pfIn[p]}`, pfHydr:"Sua idratazione", pfYeast:"Suo lievito (come fresco)", hours:"Ore", temperature:"Temperatura",
+  extraYeast:n=>`${n} extra all'impasto`,
+  pfHint:p=>`Le % ${T.it.pfOf[p]} sono sulla sua farina; il lievito è espresso come fresco e convertito nel tipo scelto. Il lievito extra è sulla farina totale.`,
+  autoYeast:"Calcola il lievito in base a tempo e temperatura",
+  estimate:(p,n,f)=>`Stima: <b>${p}</b> di ${lc(n)}${f?` (${f} come fresco)`:""}. È un punto di partenza: farina, sale e il tuo frigo cambiano il risultato.`,
+  timeTemp:"Tempo e temperatura", afterMix:" (dopo l'impasto finale)", stage:"Fase", stageN:i=>`Fase ${i}`, removeStage:"Rimuovi fase", addStage:"+ Aggiungi fase",
+  refs:"Riferimenti: ambiente 20–24 °C, frigo 4 °C, cantina o cantinetta 12–16 °C.", coldHours:"Ore in frigo",
+  water:"Temperatura dell'acqua", waterTarget:"Impasto finito", ambient:"Ambiente", flourT:"Farina", friction:"Attrito dell'impastatura",
+  frictionHint:"Attrito: a mano 1–3 °C, impastatrice a spirale 6–10 °C, Bimby o planetaria 10–14 °C.",
+  useWater:(w,p)=>`Usa acqua a <b>${w} °C</b>` + (p?` (considerando ${T.it.pfThe[p]} a temperatura ambiente).`:"."),
+  coldWater:" È molto fredda: usa acqua di frigo e un po' di ghiaccio, oppure raffredda la farina.",
+  totalDough:"Impasto totale", flourMeta:"farina", hydrMeta:"idr.", plan:"Piano", startAt:"Inizio alle", at:"a",
+  endOoni:"Stendere e in Ooni", endOven:"In forno", endReady:"Pronta da stendere", copy:"Copia ricetta", copied:"Copiata",
+  flourSum:p=>`Le farine sommano ${p}. Le ho ripartite in proporzione per arrivare al 100 %.`,
+  waterIng:"Acqua", oliveOil:"Olio d'oliva", sugar:"Zucchero o malto", total:"Totale",
+  starterRow:h=>`Lievito madre (${h} idr.)`,
+  starterNote:(f,w,F,H)=>`Il lievito madre apporta ${f} g di farina e ${w} g di acqua, già scalati. Farina totale ${F} g, idratazione totale ${H}.`,
+  starterWarn:"Il lievito madre porta già più acqua dell'idratazione impostata. Alza l'idratazione o abbassa la % di lievito madre.",
+  pfTotal:n=>`Totale ${lc(n)}`, finalMix:"Impasto finale", pfAll:n=>`${n} (tutto)`,
+  pfNote:(F,H,yn,y,yp)=>`Farina totale ${F} g · idratazione totale ${H} · ${lc(yn)} totale ${y} g (${yp}).`,
+  pfWarn:p=>`${T.it.pfThe[p].replace(/^./,c=>c.toUpperCase())} porta già più acqua dell'intero impasto. Alza l'idratazione o abbassa la % ${T.it.pfOf[p]}.`,
+  yeastHigh:"Con così poco tempo il lievito stimato supera il 3 % (come fresco). Conviene allungare la fermentazione.",
+  yeastLow:"Fermentazione molto lunga: la quantità di lievito è minima e la stima è poco precisa. Pesalo con una bilancia da 0,01 g o scioglilo nell'acqua."
+ },
+ en:{
+  title:"Dough calculator", lang:"Language", newRecipe:"+ New recipe", recipe:"Recipe", newName:"New recipe name",
+  create:"Create", cancel:"Cancel", newHint:"It starts from what you have entered now; tweak it afterwards and it saves itself.",
+  mineHint:"Your recipe: changes save automatically.", del:"Delete", delConfirm:"Tap again to delete", deleted:"Deleted",
+  created:n=>`Recipe created: ${n}`, defaultName:"My recipe", grpBase:"Presets", grpMine:"My recipes", grpMineEmpty:"My recipes (none yet)", unsaved:"Unsaved",
+  loading:"Loading your recipes…", syncOk:"Recipes saved to your account", syncSaveErr:"Couldn't save to your account; they stay on this device",
+  syncLocal:"Recipes saved on this device", syncing:"Syncing…", syncOffline:"No connection to your account for now; using this device's copy",
+  syncFail:"Couldn't connect to your account; recipes stay on this device",
+  qty:"Quantity", byPieces:"By dough balls or pieces", byFlour:"By flour", pieces:"Balls / pieces", pieceWeight:"Weight of each", waste:"Waste margin", totalFlour:"Total flour",
+  formula:"Formula (% of flour)", hydration:"Hydration", salt:"Salt", oil:"Oil", flours:"Flours", flourNamePh:"Flour name", flourN:i=>`Flour ${i}`,
+  pct:"Percentage", removeFlour:"Remove flour", otherFlour:"Other…", addFlour:"+ Add flour", whole:"Whole wheat", noWhole:"No whole wheat",
+  wholeHint:"Whole wheat raises hydration: about 0.15 points per 1 % of whole wheat (these buttons already adjust it). Whole wheat ferments a bit faster and the dough is less extensible, so stretch it gently.",
+  wholePick:"Pick how much whole wheat you want and I'll adjust flours and hydration.",
+  leavening:"Leavening", segFresh:"Fresh", segInst:"Instant dry (IDY)", segActive:"Active dry", segSour:"Sourdough",
+  levFresh:"Fresh yeast", levInst:"Instant dry yeast (IDY)", levActive:"Active dry yeast", levSour:"Sourdough starter",
+  starterHydr:"Starter hydration",
+  starterHint:"Starter % is its weight over total flour. With 20 % and a lively starter, at 24 °C bulk usually takes 4 to 6 h.",
+  preferment:"Preferment", direct:"Direct", pfThe:{biga:"the biga", poolish:"the poolish", masamadre:"the starter"},
+  pfFlour:p=>`Flour in ${T.en.pfThe[p]}`, pfHydr:"Its hydration", pfYeast:"Its yeast (as fresh)", hours:"Hours", temperature:"Temperature",
+  extraYeast:n=>`Extra ${lc(n)} at mixing`,
+  pfHint:p=>`The ${p} percentages are on its own flour; yeast is given as fresh and converted to the chosen type. Extra yeast is on total flour.`,
+  autoYeast:"Calculate yeast from time and temperature",
+  estimate:(p,n,f)=>`Estimate: <b>${p}</b> ${lc(n)}${f?` (${f} as fresh)`:""}. It's a starting point: flour, salt and your fridge change the result.`,
+  timeTemp:"Time and temperature", afterMix:" (after the final mix)", stage:"Stage", stageN:i=>`Stage ${i}`, removeStage:"Remove stage", addStage:"+ Add stage",
+  refs:"Reference: room 20–24 °C, fridge 4 °C, cellar or wine fridge 12–16 °C.", coldHours:"Hours in the fridge",
+  water:"Water temperature", waterTarget:"Final dough", ambient:"Room", flourT:"Flour", friction:"Mixing friction",
+  frictionHint:"Friction: by hand 1–3 °C, spiral mixer 6–10 °C, Thermomix or stand mixer 10–14 °C.",
+  useWater:(w,p)=>`Use water at <b>${w} °C</b>` + (p?` (counting ${T.en.pfThe[p]} at room temperature).`:"."),
+  coldWater:" That's very cold: use fridge water and some ice, or chill the flour.",
+  totalDough:"Total dough", flourMeta:"flour", hydrMeta:"hydr.", plan:"Plan", startAt:"I start at", at:"at",
+  endOoni:"Stretch and into the Ooni", endOven:"Into the oven", endReady:"Ready to stretch", copy:"Copy recipe", copied:"Copied",
+  flourSum:p=>`The flours add up to ${p}. I scaled them proportionally to reach 100 %.`,
+  waterIng:"Water", oliveOil:"Olive oil", sugar:"Sugar or malt", total:"Total",
+  starterRow:h=>`Sourdough starter (${h} hydr.)`,
+  starterNote:(f,w,F,H)=>`The starter brings ${f} g of flour and ${w} g of water; already subtracted. Total flour ${F} g, total hydration ${H}.`,
+  starterWarn:"The starter already has more water than the hydration you set. Raise the hydration or lower the starter %.",
+  pfTotal:n=>`Total ${lc(n)}`, finalMix:"Final mix", pfAll:n=>`${n} (all of it)`,
+  pfNote:(F,H,yn,y,yp)=>`Total flour ${F} g · total hydration ${H} · total ${lc(yn)} ${y} g (${yp}).`,
+  pfWarn:p=>`${T.en.pfThe[p].replace(/^t/,"T")} already has more water than the whole dough. Raise the hydration or lower the ${p} %.`,
+  yeastHigh:"With so little time the estimated yeast goes over 3 % (as fresh). Better to lengthen the fermentation.",
+  yeastLow:"Very long fermentation: the yeast amount is tiny and the estimate is rough. Weigh it on a 0.01 g scale or dissolve it in the water."
+ }
+};
+const t = (k, ...a) => { const v = (T[LANG][k] ?? T.es[k]); return typeof v === "function" ? v(...a) : v; };
+
+/* Textos que quedan guardados dentro de la receta (harinas, etapas, nombres de base):
+   se traducen al cambiar de idioma si coinciden con alguno de estos. */
+const DATA = {
+ "fl.strong":{es:"Harina de fuerza (súper)", it:"Farina di forza (súper)", en:"Strong bread flour (súper)"},
+ "fl.whole":{es:"Harina integral de trigo", it:"Farina integrale di grano", en:"Whole wheat flour"},
+ "fl.caputoP":{es:"Caputo Pizzeria", it:"Caputo Pizzeria", en:"Caputo Pizzeria"},
+ "fl.caputoN":{es:"Caputo Nuvola", it:"Caputo Nuvola", en:"Caputo Nuvola"},
+ "fl.generic":{es:"Harina", it:"Farina", en:"Flour"},
+ "st.bulkFridge":{es:"En bloque, heladera", it:"In massa, frigo", en:"Bulk, fridge"},
+ "st.ballsOut":{es:"Bollos fuera de la heladera", it:"Panetti fuori dal frigo", en:"Balls out of the fridge"},
+ "st.ballsFridge":{es:"En bollos, heladera", it:"In panetti, frigo", en:"Balls, fridge"},
+ "st.outFridge":{es:"Fuera de la heladera", it:"Fuori dal frigo", en:"Out of the fridge"},
+ "st.bulk":{es:"En bloque", it:"In massa", en:"Bulk"},
+ "st.balls":{es:"En bollos", it:"In panetti", en:"Balls"},
+ "st.panned":{es:"Estirada en el molde aceitado", it:"Stesa nella teglia unta", en:"Stretched in the oiled pan"},
+ "st.autolyse":{es:"Autólisis", it:"Autolisi", en:"Autolyse"},
+ "st.folds":{es:"Bloque con pliegues", it:"Massa con pieghe", en:"Bulk with folds"},
+ "st.shapeFridge":{es:"Formado y heladera", it:"Formatura e frigo", en:"Shaping and fridge"},
+ "st.tray":{es:"En la bandeja", it:"In teglia", en:"In the tray"},
+ "st.stage":{es:"Etapa", it:"Fase", en:"Stage"},
+ "p.b-frio-bloque":{es:"Napolitana · en bloque al frío", it:"Napoletana · in massa in frigo", en:"Neapolitan · cold bulk"},
+ "p.b-frio-bollos":{es:"Napolitana · bollos al frío", it:"Napoletana · panetti in frigo", en:"Neapolitan · cold dough balls"},
+ "p.b-integral-bloque":{es:"Napolitana integral 50 % · en bloque al frío", it:"Napoletana integrale 50 % · in massa in frigo", en:"Neapolitan 50 % whole wheat · cold bulk"},
+ "p.b-integral-100":{es:"Pizza 100 % integral · en bloque al frío", it:"Pizza 100 % integrale · in massa in frigo", en:"100 % whole wheat pizza · cold bulk"},
+ "p.b-napo8":{es:"Napolitana · 8 h a temperatura ambiente", it:"Napoletana · 8 h a temperatura ambiente", en:"Neapolitan · 8 h at room temperature"},
+ "p.b-fugazzeta":{es:"Fugazzeta argentina (molde de 30–32 cm)", it:"Fugazzeta argentina (teglia da 30–32 cm)", en:"Argentine fugazzeta (30–32 cm pan)"},
+ "p.b-biga":{es:"Napolitana con biga", it:"Napoletana con biga", en:"Neapolitan with biga"},
+ "p.b-poolish":{es:"Napolitana con poolish", it:"Napoletana con poolish", en:"Neapolitan with poolish"},
+ "p.b-hogaza":{es:"Hogaza de masa madre", it:"Pagnotta a lievito madre", en:"Sourdough loaf"},
+ "p.b-focaccia":{es:"Focaccia en bandeja 30×40", it:"Focaccia in teglia 30×40", en:"Focaccia in a 30×40 tray"}
+};
+const D = k => DATA[k][LANG];
+const DATA_REV = new Map();
+Object.entries(DATA).forEach(([k,v])=>LANGS.forEach(l=>DATA_REV.set(v[l], k)));
+const trData = s => { const k = DATA_REV.get(s); return k ? D(k) : s; };
+
 /* ---------- Datos base ---------- */
 const PF_DEF = {pct:50, hidr:45, lev:1, horas:18, temp:18};
-const PRESETS = [
- {id:"b-frio-bloque", nombre:"Napolitana · en bloque al frío", modo:"piezas", piezas:4, peso:250, harinaTotal:1000, desperdicio:1,
-  hidratacion:65, sal:2.8, aceite:0, azucar:0, harinas:[{nombre:"Harina de fuerza (súper)", pct:100}],
-  leudado:"seca_inst", prefermento:"ninguno", levAuto:true, levManual:0.3, pf:{...PF_DEF}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"En bloque, heladera", horas:24, temp:6},{nombre:"Bollos fuera de la heladera", horas:1, temp:25}]},
- {id:"b-frio-bollos", nombre:"Napolitana · bollos al frío", modo:"piezas", piezas:4, peso:250, harinaTotal:1000, desperdicio:1,
-  hidratacion:65, sal:2.8, aceite:0, azucar:0, harinas:[{nombre:"Harina de fuerza (súper)", pct:100}],
-  leudado:"seca_inst", prefermento:"ninguno", levAuto:true, levManual:0.3, pf:{...PF_DEF}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"En bollos, heladera", horas:24, temp:6},{nombre:"Fuera de la heladera", horas:1, temp:25}]},
- {id:"b-integral-bloque", nombre:"Napolitana integral 50 % · en bloque al frío", modo:"piezas", piezas:4, peso:250, harinaTotal:1000, desperdicio:1,
-  hidratacion:72, sal:2.8, aceite:0, azucar:0, harinas:[{nombre:"Harina de fuerza (súper)", pct:50},{nombre:"Harina integral de trigo", pct:50}],
-  leudado:"seca_inst", prefermento:"ninguno", levAuto:true, levManual:0.3, pf:{...PF_DEF}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"En bloque, heladera", horas:24, temp:6},{nombre:"Bollos fuera de la heladera", horas:1, temp:25}]},
- {id:"b-integral-100", nombre:"Pizza 100 % integral · en bloque al frío", modo:"piezas", piezas:4, peso:250, harinaTotal:1000, desperdicio:1,
-  hidratacion:78, sal:2.8, aceite:0, azucar:0, harinas:[{nombre:"Harina integral de trigo", pct:100}],
-  leudado:"seca_inst", prefermento:"ninguno", levAuto:true, levManual:0.3, pf:{...PF_DEF}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"En bloque, heladera", horas:24, temp:6},{nombre:"Bollos fuera de la heladera", horas:1, temp:25}]},
- {id:"b-napo8", nombre:"Napolitana · 8 h a temperatura ambiente", modo:"piezas", piezas:4, peso:250, harinaTotal:1000, desperdicio:1,
-  hidratacion:63, sal:2.8, aceite:0, azucar:0, harinas:[{nombre:"Harina de fuerza (súper)", pct:100}],
-  leudado:"seca_inst", prefermento:"ninguno", levAuto:true, levManual:0.3, pf:{...PF_DEF}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"En bloque", horas:2, temp:22},{nombre:"En bollos", horas:6, temp:22}]},
- {id:"b-fugazzeta", nombre:"Fugazzeta argentina (molde de 30–32 cm)", modo:"piezas", piezas:1, peso:500, harinaTotal:300, desperdicio:2,
-  hidratacion:62, sal:2.2, aceite:4, azucar:0, harinas:[{nombre:"Harina de fuerza (súper)", pct:100}],
-  leudado:"seca_inst", prefermento:"ninguno", levAuto:true, levManual:0.3, pf:{...PF_DEF}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"En bloque", horas:1.5, temp:25},{nombre:"Estirada en el molde aceitado", horas:1, temp:25}]},
- {id:"b-biga", nombre:"Napolitana con biga", modo:"piezas", piezas:4, peso:250, harinaTotal:1000, desperdicio:1,
-  hidratacion:68, sal:2.8, aceite:0, azucar:0, harinas:[{nombre:"Harina de fuerza (súper)", pct:100}],
-  leudado:"seca_inst", prefermento:"biga", levAuto:false, levManual:0, pf:{pct:50, hidr:45, lev:1, horas:18, temp:18}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"En bloque", horas:1, temp:22},{nombre:"En bollos", horas:5, temp:22}]},
- {id:"b-poolish", nombre:"Napolitana con poolish", modo:"piezas", piezas:4, peso:250, harinaTotal:1000, desperdicio:1,
-  hidratacion:68, sal:2.8, aceite:0, azucar:0, harinas:[{nombre:"Harina de fuerza (súper)", pct:100}],
-  leudado:"seca_inst", prefermento:"poolish", levAuto:false, levManual:0.02, pf:{pct:30, hidr:100, lev:0.2, horas:16, temp:20}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"En bloque", horas:1, temp:22},{nombre:"En bollos", horas:5, temp:22}]},
- {id:"b-hogaza", nombre:"Hogaza de masa madre", modo:"piezas", piezas:1, peso:900, harinaTotal:500, desperdicio:0,
-  hidratacion:75, sal:2, aceite:0, azucar:0, harinas:[{nombre:"Harina de fuerza (súper)", pct:80},{nombre:"Harina integral de trigo", pct:20}],
-  leudado:"masamadre", prefermento:"ninguno", levAuto:true, levManual:0.3, pf:{...PF_DEF}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"Autólisis", horas:1, temp:24},{nombre:"Bloque con pliegues", horas:5, temp:24},{nombre:"Formado y heladera", horas:14, temp:4}]},
- {id:"b-focaccia", nombre:"Focaccia en bandeja 30×40", modo:"piezas", piezas:1, peso:1100, harinaTotal:600, desperdicio:0,
-  hidratacion:80, sal:2.5, aceite:3, azucar:0, harinas:[{nombre:"Harina de fuerza (súper)", pct:100}],
-  leudado:"seca_inst", prefermento:"ninguno", levAuto:true, levManual:0.3, pf:{...PF_DEF}, levain:{pct:20, hidr:100},
-  etapas:[{nombre:"En bloque, heladera", horas:18, temp:4},{nombre:"En la bandeja", horas:3, temp:24}]}
+const B = {modo:"piezas", piezas:4, peso:250, harinaTotal:1000, desperdicio:1, sal:2.8, aceite:0, azucar:0,
+  leudado:"seca_inst", prefermento:"ninguno", levAuto:true, levManual:0.3, levain:{pct:20, hidr:100}};
+const PRESET_DEFS = [
+ {id:"b-frio-bloque", hidratacion:65, harinas:[["fl.strong",100]], etapas:[["st.bulkFridge",24,6],["st.ballsOut",1,25]]},
+ {id:"b-frio-bollos", hidratacion:65, harinas:[["fl.strong",100]], etapas:[["st.ballsFridge",24,6],["st.outFridge",1,25]]},
+ {id:"b-integral-bloque", hidratacion:72, harinas:[["fl.strong",50],["fl.whole",50]], etapas:[["st.bulkFridge",24,6],["st.ballsOut",1,25]]},
+ {id:"b-integral-100", hidratacion:78, harinas:[["fl.whole",100]], etapas:[["st.bulkFridge",24,6],["st.ballsOut",1,25]]},
+ {id:"b-napo8", hidratacion:63, harinas:[["fl.strong",100]], etapas:[["st.bulk",2,22],["st.balls",6,22]]},
+ {id:"b-fugazzeta", piezas:1, peso:500, harinaTotal:300, desperdicio:2, hidratacion:62, sal:2.2, aceite:4, harinas:[["fl.strong",100]],
+  etapas:[["st.bulk",1.5,25],["st.panned",1,25]]},
+ {id:"b-biga", hidratacion:68, levAuto:false, levManual:0, prefermento:"biga", pf:{pct:50, hidr:45, lev:1, horas:18, temp:18},
+  harinas:[["fl.strong",100]], etapas:[["st.bulk",1,22],["st.balls",5,22]]},
+ {id:"b-poolish", hidratacion:68, levAuto:false, levManual:0.02, prefermento:"poolish", pf:{pct:30, hidr:100, lev:0.2, horas:16, temp:20},
+  harinas:[["fl.strong",100]], etapas:[["st.bulk",1,22],["st.balls",5,22]]},
+ {id:"b-hogaza", piezas:1, peso:900, harinaTotal:500, desperdicio:0, hidratacion:75, sal:2, leudado:"masamadre",
+  harinas:[["fl.strong",80],["fl.whole",20]], etapas:[["st.autolyse",1,24],["st.folds",5,24],["st.shapeFridge",14,4]]},
+ {id:"b-focaccia", piezas:1, peso:1100, harinaTotal:600, desperdicio:0, hidratacion:80, sal:2.5, aceite:3,
+  harinas:[["fl.strong",100]], etapas:[["st.bulkFridge",18,4],["st.tray",3,24]]}
 ];
-const HARINAS = ["Harina de fuerza (súper)","Caputo Pizzeria","Caputo Nuvola","Harina integral de trigo"];
-const isInt = n => /integral/i.test(n||"");
+function preset(i){
+  const d = PRESET_DEFS[i];
+  const p = Object.assign(clone(B), {pf:{...PF_DEF}}, clone(d));
+  p.nombre = D("p."+d.id);
+  p.harinas = d.harinas.map(([k,pct])=>({nombre:D(k), pct}));
+  p.etapas = d.etapas.map(([k,horas,temp])=>({nombre:D(k), horas, temp}));
+  return p;
+}
+const presetById = id => { const i = PRESET_DEFS.findIndex(d=>d.id===id); return i<0 ? null : preset(i); };
+const HARINAS = () => ["fl.strong","fl.caputoP","fl.caputoN","fl.whole"].map(D);
+const isInt = n => /integral|integrale|whole/i.test(n||"");
 function integralPct(){ return state.harinas.reduce((a,h)=>a+(isInt(h.nombre)?num(h.pct):0),0); }
 function setIntegral(x){
   const prev = integralPct();
-  const main = (state.harinas.find(h=>!isInt(h.nombre))||{}).nombre || "Harina de fuerza (súper)";
-  const integ = (state.harinas.find(h=>isInt(h.nombre))||{}).nombre || "Harina integral de trigo";
+  const main = (state.harinas.find(h=>!isInt(h.nombre))||{}).nombre || D("fl.strong");
+  const integ = (state.harinas.find(h=>isInt(h.nombre))||{}).nombre || D("fl.whole");
   const hs = [];
   if (x<100) hs.push({nombre:main, pct:100-x});
   if (x>0) hs.push({nombre:integ, pct:x});
@@ -222,34 +396,33 @@ function setIntegral(x){
   state.hidratacion = Math.round((num(state.hidratacion) + 0.15*(x-prev))*2)/2;
 }
 const LEV = {
-  fresca:{n:"Levadura fresca", c:1},
-  seca_inst:{n:"Levadura seca instantánea (IDY)", c:1/3},
-  seca_activa:{n:"Levadura seca activa", c:1/2},
-  masamadre:{n:"Masa madre", c:0}
+  fresca:{k:"levFresh", c:1},
+  seca_inst:{k:"levInst", c:1/3},
+  seca_activa:{k:"levActive", c:1/2},
+  masamadre:{k:"levSour", c:0}
 };
+const levName = type => t(LEV[type].k);
 const PF_NAME = {biga:"Biga", poolish:"Poolish"};
 const PF_PRESET = {biga:{pct:50, hidr:45, lev:1, horas:18, temp:18}, poolish:{pct:30, hidr:100, lev:0.2, horas:16, temp:20}};
 const STAGE_COLORS = ["var(--accent)","var(--crust)","#6f8fa8","#9a7bb0","#5e9e8c","#b0846f"];
 
 /* ---------- Utilidades ---------- */
-const $ = s => document.querySelector(s);
-const clone = o => JSON.parse(JSON.stringify(o));
+function $(s){ return document.querySelector(s); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
 const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
-const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+const dec = s => LANG==="en" ? s : s.replace(".", ",");
 function fmtG(g){
   if (!isFinite(g)) return "–";
   const a = Math.abs(g);
-  if (a < 1) return g.toFixed(2).replace(".", ",");
-  if (a < 20) return g.toFixed(1).replace(".", ",");
-  return Math.round(g).toLocaleString("es-ES");
+  if (a < 1) return dec(g.toFixed(2));
+  if (a < 20) return dec(g.toFixed(1));
+  return Math.round(g).toLocaleString(LOCALE[LANG]);
 }
-function fmtN(n){ return (Math.round(num(n)*10)/10).toString().replace(".", ","); }
+function fmtN(n){ return dec((Math.round(num(n)*10)/10).toString()); }
 function fmtP(p){
-  const a = Math.abs(p);
-  const d = a < 1 ? 2 : (a < 10 ? 1 : 1);
-  return (Math.round(p*Math.pow(10,d))/Math.pow(10,d)).toString().replace(".", ",") + " %";
+  const d = Math.abs(p) < 1 ? 2 : 1;
+  return dec((Math.round(p*Math.pow(10,d))/Math.pow(10,d)).toString()) + " %";
 }
 function setPath(o, path, v){
   const ks = path.split("."); let cur = o;
@@ -267,15 +440,24 @@ function effHours(etapas){ return etapas.reduce((a,e)=>a + Math.max(0,num(e.hora
 function yeastFreshPct(etapas){ const t = Math.max(0.5, effHours(etapas)); return 2.8*Math.pow(t, -1.09); }
 
 /* ---------- Estado ---------- */
-let state = clone(PRESETS[0]);
-let current = {kind:"base", id:PRESETS[0].id};
+let state = preset(0);
+let current = {kind:"base", id:PRESET_DEFS[0].id};
 let mine = []; // {id,nombre,data,updatedAt,deleted?}
 let startTime = null;
 
 const last = lsGet("masas.ultimo");
-if (last && last.state) { state = Object.assign(clone(PRESETS[0]), last.state); current = last.current || current; }
+if (last && last.state) { state = Object.assign(preset(0), last.state); current = last.current || current; }
 mine = lsGet("masas.recetas") || [];
-if (!lsGet("masas.v8")) { lsSet("masas.v8", true); if (current.kind==="base") { state = clone(PRESETS[0]); current = {kind:"base", id:PRESETS[0].id}; } }
+if (!lsGet("masas.v8")) { lsSet("masas.v8", true); if (current.kind==="base") { state = preset(0); current = {kind:"base", id:PRESET_DEFS[0].id}; } }
+localizeState();
+
+/* Pasa al idioma actual los textos conocidos de la receta cargada */
+function localizeState(){
+  state.harinas.forEach(h=>h.nombre = trData(h.nombre));
+  state.etapas.forEach(e=>e.nombre = trData(e.nombre));
+  if (current.kind==="base"){ const p = presetById(current.id); if (p) state.nombre = p.nombre; }
+  else if (current.kind!=="mine") state.nombre = trData(state.nombre||"");
+}
 
 /* ---------- Cálculo ---------- */
 function calc(s){
@@ -283,12 +465,11 @@ function calc(s){
   const H=f(s.hidratacion), S=f(s.sal), O=f(s.aceite), Z=f(s.azucar);
   const type = s.leudado, conv = LEV[type].c;
   const warns = [];
-  // harinas normalizadas
   let fl = s.harinas.filter(h=>num(h.pct)>0);
   let sum = fl.reduce((a,h)=>a+num(h.pct),0);
-  if (!fl.length) { fl=[{nombre:"Harina", pct:100}]; sum=100; }
-  if (Math.abs(sum-100) > 0.01) warns.push(`Las harinas suman ${fmtP(sum)}. Las repartí en proporción para llegar al 100 %.`);
-  fl = fl.map(h=>({nombre:h.nombre||"Harina", frac:num(h.pct)/sum}));
+  if (!fl.length) { fl=[{nombre:D("fl.generic"), pct:100}]; sum=100; }
+  if (Math.abs(sum-100) > 0.01) warns.push(t("flourSum", fmtP(sum)));
+  fl = fl.map(h=>({nombre:h.nombre||D("fl.generic"), frac:num(h.pct)/sum}));
 
   const usesPf = type!=="masamadre" && s.prefermento!=="ninguno";
   let Y=0, pfYeast=0, extra=0, autoFresh=null;
@@ -303,63 +484,63 @@ function calc(s){
     }
   }
   const totFrac = 1+H+S+O+Z+Y;
-  let F, D;
-  if (s.modo==="piezas"){ D = num(s.piezas)*num(s.peso)*(1+f(s.desperdicio)); F = D/totFrac; }
-  else { F = num(s.harinaTotal); D = F*totFrac; }
+  let F, Dg;
+  if (s.modo==="piezas"){ Dg = num(s.piezas)*num(s.peso)*(1+f(s.desperdicio)); F = Dg/totFrac; }
+  else { F = num(s.harinaTotal); Dg = F*totFrac; }
 
-  const r = {F, D, H, warns, sections:[], notes:[], autoFresh, type};
+  const r = {F, D:Dg, H, warns, sections:[], notes:[], autoFresh, type};
   const row = (n,g,p,cls) => ({n,g,p:p, cls});
   const pctOf = g => F>0 ? g/F*100 : 0;
-  const yeastName = LEV[type].n;
+  const yeastName = levName(type);
 
   if (type==="masamadre"){
     const L=f(s.levain.pct), hl=f(s.levain.hidr);
     const lev = F*L, levF = lev/(1+hl), levW = lev - levF;
     const restF = F - levF, restW = F*H - levW;
-    const rows = [row(`Masa madre (${fmtP(num(s.levain.hidr))} hidr.)`, lev, pctOf(lev))];
+    const rows = [row(t("starterRow", fmtP(num(s.levain.hidr))), lev, pctOf(lev))];
     fl.forEach(h=>rows.push(row(h.nombre, restF*h.frac, null)));
-    rows.push(row("Agua", restW, null));
-    rows.push(row("Sal", F*S, S*100));
-    if (O>0) rows.push(row("Aceite de oliva", F*O, O*100));
-    if (Z>0) rows.push(row("Azúcar o malta", F*Z, Z*100));
-    rows.push(row("Total", D, null, "tot"));
+    rows.push(row(t("waterIng"), restW, null));
+    rows.push(row(t("salt"), F*S, S*100));
+    if (O>0) rows.push(row(t("oliveOil"), F*O, O*100));
+    if (Z>0) rows.push(row(t("sugar"), F*Z, Z*100));
+    rows.push(row(t("total"), Dg, null, "tot"));
     r.sections.push({t:null, rows});
-    r.notes.push(`La masa madre aporta ${fmtG(levF)} g de harina y ${fmtG(levW)} g de agua; ya están descontados. Harina total ${fmtG(F)} g, hidratación total ${fmtP(H*100)}.`);
-    if (restW < 0) warns.push("La masa madre ya trae más agua que la hidratación que pusiste. Subí la hidratación o bajá el % de masa madre.");
+    r.notes.push(t("starterNote", fmtG(levF), fmtG(levW), fmtG(F), fmtP(H*100)));
+    if (restW < 0) warns.push(t("starterWarn"));
   } else if (usesPf){
     const p=f(s.pf.pct), hp=f(s.pf.hidr);
     const pfF=F*p, pfW=pfF*hp, pfY=F*pfYeast, pfTot=pfF+pfW+pfY;
     const nm = PF_NAME[s.prefermento];
     const r1 = [];
-    fl.forEach(h=>r1.push(row(fl.length>1?h.nombre:"Harina", pfF*h.frac, null)));
-    r1.push(row("Agua", pfW, null));
+    fl.forEach(h=>r1.push(row(fl.length>1?h.nombre:D("fl.generic"), pfF*h.frac, null)));
+    r1.push(row(t("waterIng"), pfW, null));
     r1.push(row(yeastName, pfY, null));
-    r1.push(row(`Total ${nm.toLowerCase()}`, pfTot, null, "tot"));
-    r.sections.push({t:`${nm} · ${fmtN(s.pf.horas)} h a ${fmtN(s.pf.temp)} °C`, rows:r1});
-    const r2 = [row(`${nm} (toda)`, pfTot, null)];
+    r1.push(row(t("pfTotal", nm), pfTot, null, "tot"));
+    r.sections.push({t:`${nm} · ${fmtN(s.pf.horas)} h ${t("at")} ${fmtN(s.pf.temp)} °C`, rows:r1});
+    const r2 = [row(t("pfAll", nm), pfTot, null)];
     fl.forEach(h=>r2.push(row(h.nombre, (F-pfF)*h.frac, null)));
-    r2.push(row("Agua", F*H-pfW, null));
-    r2.push(row("Sal", F*S, S*100));
+    r2.push(row(t("waterIng"), F*H-pfW, null));
+    r2.push(row(t("salt"), F*S, S*100));
     if (extra>0) r2.push(row(yeastName, F*extra, extra*100));
-    if (O>0) r2.push(row("Aceite de oliva", F*O, O*100));
-    if (Z>0) r2.push(row("Azúcar o malta", F*Z, Z*100));
-    r2.push(row("Total", D, null, "tot"));
-    r.sections.push({t:"Amasado final", rows:r2});
-    r.notes.push(`Harina total ${fmtG(F)} g · hidratación total ${fmtP(H*100)} · ${yeastName.toLowerCase()} total ${fmtG(F*Y)} g (${fmtP(Y*100)}).`);
-    if (F*H-pfW < 0) warns.push(`La ${nm.toLowerCase()} ya trae más agua que la masa entera. Subí la hidratación o bajá el % de ${nm.toLowerCase()}.`);
+    if (O>0) r2.push(row(t("oliveOil"), F*O, O*100));
+    if (Z>0) r2.push(row(t("sugar"), F*Z, Z*100));
+    r2.push(row(t("total"), Dg, null, "tot"));
+    r.sections.push({t:t("finalMix"), rows:r2});
+    r.notes.push(t("pfNote", fmtG(F), fmtP(H*100), yeastName, fmtG(F*Y), fmtP(Y*100)));
+    if (F*H-pfW < 0) warns.push(t("pfWarn", s.prefermento));
   } else {
     const rows = [];
     fl.forEach(h=>rows.push(row(h.nombre, F*h.frac, h.frac*100)));
-    rows.push(row("Agua", F*H, H*100));
-    rows.push(row("Sal", F*S, S*100));
+    rows.push(row(t("waterIng"), F*H, H*100));
+    rows.push(row(t("salt"), F*S, S*100));
     rows.push(row(yeastName, F*Y, Y*100));
-    if (O>0) rows.push(row("Aceite de oliva", F*O, O*100));
-    if (Z>0) rows.push(row("Azúcar o malta", F*Z, Z*100));
-    rows.push(row("Total", D, null, "tot"));
+    if (O>0) rows.push(row(t("oliveOil"), F*O, O*100));
+    if (Z>0) rows.push(row(t("sugar"), F*Z, Z*100));
+    rows.push(row(t("total"), Dg, null, "tot"));
     r.sections.push({t:null, rows});
     if (autoFresh!==null){
-      if (autoFresh>3) warns.push("Con tan poco tiempo la levadura estimada pasa del 3 % (en fresca). Conviene alargar la fermentación.");
-      if (autoFresh<0.03) warns.push("Fermentación muy larga: la cantidad de levadura es mínima y la estimación es poco precisa. Pesala con balanza de 0,01 g o diluila en el agua.");
+      if (autoFresh>3) warns.push(t("yeastHigh"));
+      if (autoFresh<0.03) warns.push(t("yeastLow"));
     }
   }
   return r;
@@ -376,77 +557,79 @@ function seg(key, options){
   const v = getPath(state, key);
   return `<div class="seg" role="group">${options.map(([val,txt])=>`<button type="button" data-seg="${key}" data-v="${val}" aria-pressed="${v===val}">${esc(txt)}</button>`).join("")}</div>`;
 }
+function estimateHint(){
+  const fr = yeastFreshPct(state.etapas), c = LEV[state.leudado].c;
+  return t("estimate", fmtP(fr*c), levName(state.leudado), state.leudado!=="fresca" ? fmtP(fr) : null);
+}
 function renderForm(){
   const s = state;
   const usesPf = s.leudado!=="masamadre" && s.prefermento!=="ninguno";
+  const HL = HARINAS();
   let h = "";
 
-  h += `<section class="card"><h2>Cantidad</h2>
-    ${seg("modo", [["piezas","Por bollos o piezas"],["harina","Por harina"]])}
+  h += `<section class="card"><h2>${esc(t("qty"))}</h2>
+    ${seg("modo", [["piezas",t("byPieces")],["harina",t("byFlour")]])}
     <div class="fields">` +
     (s.modo==="piezas"
-      ? numField("Bollos / piezas","piezas","",{step:1}) + numField("Peso de cada una","peso","g") + numField("Margen por pérdidas","desperdicio","%")
-      : numField("Harina total","harinaTotal","g")) +
+      ? numField(t("pieces"),"piezas","",{step:1}) + numField(t("pieceWeight"),"peso","g") + numField(t("waste"),"desperdicio","%")
+      : numField(t("totalFlour"),"harinaTotal","g")) +
     `</div></section>`;
 
-  h += `<section class="card"><h2>Fórmula (% sobre la harina)</h2><div class="fields">
-    ${numField("Hidratación","hidratacion","%")}${numField("Sal","sal","%")}${numField("Aceite","aceite","%")}
+  h += `<section class="card"><h2>${esc(t("formula"))}</h2><div class="fields">
+    ${numField(t("hydration"),"hidratacion","%")}${numField(t("salt"),"sal","%")}${numField(t("oil"),"aceite","%")}
     </div>
-    <div class="sub"><h3>Harinas</h3><div class="list">
+    <div class="sub"><h3>${esc(t("flours"))}</h3><div class="list">
     ${s.harinas.map((f,i)=>`<div class="lrow flour">
-        ${(f.custom || !HARINAS.includes(f.nombre)) && f.custom!==false && !HARINAS.includes(f.nombre)
-          ? `<input type="text" id="h-n-${i}" data-k="harinas.${i}.nombre" data-text="1" value="${esc(f.nombre)}" placeholder="Nombre de la harina" aria-label="Harina ${i+1}">`
-          : `<select id="h-s-${i}" data-flour="${i}" aria-label="Harina ${i+1}">${HARINAS.map(n=>`<option ${n===f.nombre?"selected":""}>${esc(n)}</option>`).join("")}<option value="__otra">Otra…</option></select>`}
-        <span class="inp"><input id="h-p-${i}" type="number" inputmode="decimal" step="any" data-k="harinas.${i}.pct" value="${esc(f.pct)}" aria-label="Porcentaje"><em>%</em></span>
-        <button type="button" class="x" data-del-harina="${i}" aria-label="Quitar harina" ${s.harinas.length<2?"disabled":""}>×</button>
+        ${!HL.includes(f.nombre)
+          ? `<input type="text" id="h-n-${i}" data-k="harinas.${i}.nombre" data-text="1" value="${esc(f.nombre)}" placeholder="${esc(t("flourNamePh"))}" aria-label="${esc(t("flourN", i+1))}">`
+          : `<select id="h-s-${i}" data-flour="${i}" aria-label="${esc(t("flourN", i+1))}">${HL.map(n=>`<option ${n===f.nombre?"selected":""}>${esc(n)}</option>`).join("")}<option value="__otra">${esc(t("otherFlour"))}</option></select>`}
+        <span class="inp"><input id="h-p-${i}" type="number" inputmode="decimal" step="any" data-k="harinas.${i}.pct" value="${esc(f.pct)}" aria-label="${esc(t("pct"))}"><em>%</em></span>
+        <button type="button" class="x" data-del-harina="${i}" aria-label="${esc(t("removeFlour"))}" ${s.harinas.length<2?"disabled":""}>×</button>
       </div>`).join("")}
-    </div><button type="button" class="linkbtn" id="addHarina">+ Agregar harina</button>
-    <div class="sub"><h3>Integral</h3><div class="seg" role="group">${[0,30,50,70,100].map(v=>`<button type="button" data-int="${v}" aria-pressed="${Math.round(integralPct())===v}">${v===0?"Sin integral":v+" %"}</button>`).join("")}</div>
-    ${integralPct()>0?`<p class="hint">Con integral sube la hidratación: unos 0,15 puntos por cada 1 % de integral (al tocar estos botones ya la ajusto). La integral fermenta algo más rápido y la masa queda más corta, así que conviene estirarla con cuidado.</p>`:`<p class="hint">Elegí cuánta integral querés y ajusto harinas e hidratación.</p>`}</div></div>
+    </div><button type="button" class="linkbtn" id="addHarina">${esc(t("addFlour"))}</button>
+    <div class="sub"><h3>${esc(t("whole"))}</h3><div class="seg" role="group">${[0,30,50,70,100].map(v=>`<button type="button" data-int="${v}" aria-pressed="${Math.round(integralPct())===v}">${v===0?esc(t("noWhole")):v+" %"}</button>`).join("")}</div>
+    <p class="hint">${esc(integralPct()>0 ? t("wholeHint") : t("wholePick"))}</p></div></div>
   </section>`;
 
-  h += `<section class="card"><h2>Leudado</h2>
-    ${seg("leudado", [["fresca","Fresca"],["seca_inst","Seca instantánea (IDY)"],["seca_activa","Seca activa"],["masamadre","Masa madre"]])}`;
+  h += `<section class="card"><h2>${esc(t("leavening"))}</h2>
+    ${seg("leudado", [["fresca",t("segFresh")],["seca_inst",t("segInst")],["seca_activa",t("segActive")],["masamadre",t("segSour")]])}`;
   if (s.leudado==="masamadre"){
-    h += `<div class="fields">${numField("Masa madre","levain.pct","%")}${numField("Hidratación de la masa madre","levain.hidr","%")}</div>
-      <p class="hint">El % de masa madre es su peso sobre la harina total. Con 20 % y la masa madre en su punto, a 24 °C el bloque suele llevar entre 4 y 6 h.</p>`;
+    h += `<div class="fields">${numField(t("levSour"),"levain.pct","%")}${numField(t("starterHydr"),"levain.hidr","%")}</div>
+      <p class="hint">${esc(t("starterHint"))}</p>`;
   } else {
-    h += `<div class="sub" style="border:0;margin-top:0;padding-top:0"><h3>Prefermento</h3>${seg("prefermento", [["ninguno","Directo"],["biga","Biga"],["poolish","Poolish"]])}</div>`;
+    h += `<div class="sub" style="border:0;margin-top:0;padding-top:0"><h3>${esc(t("preferment"))}</h3>${seg("prefermento", [["ninguno",t("direct")],["biga","Biga"],["poolish","Poolish"]])}</div>`;
     if (usesPf){
-      h += `<div class="fields">${numField(`Harina en la ${PF_NAME[s.prefermento].toLowerCase()}`,"pf.pct","%")}${numField("Su hidratación","pf.hidr","%")}
-        ${numField("Su levadura (en fresca)","pf.lev","%")}${numField("Horas","pf.horas","h")}${numField("Temperatura","pf.temp","°C")}
-        ${numField(`${LEV[s.leudado].n} extra al amasar`,"levManual","%")}</div>
-        <p class="hint">Los % de la ${PF_NAME[s.prefermento].toLowerCase()} son sobre su propia harina; la levadura se expresa en fresca y se convierte al tipo elegido. La levadura extra va sobre la harina total.</p>`;
+      h += `<div class="fields">${numField(t("pfFlour", s.prefermento),"pf.pct","%")}${numField(t("pfHydr"),"pf.hidr","%")}
+        ${numField(t("pfYeast"),"pf.lev","%")}${numField(t("hours"),"pf.horas","h")}${numField(t("temperature"),"pf.temp","°C")}
+        ${numField(t("extraYeast", levName(s.leudado)),"levManual","%")}</div>
+        <p class="hint">${esc(t("pfHint", s.prefermento))}</p>`;
     } else {
-      h += `<label class="check"><input type="checkbox" id="levAuto" ${s.levAuto?"checked":""}> Calcular la levadura según tiempo y temperatura</label>`;
-      if (!s.levAuto) h += `<div class="fields">${numField(LEV[s.leudado].n,"levManual","%")}</div>`;
-      else {
-        const fr = yeastFreshPct(s.etapas), c = LEV[s.leudado].c;
-        h += `<p class="hint">Estimado: <b>${fmtP(fr*c)}</b> de ${LEV[s.leudado].n.toLowerCase()}${s.leudado!=="fresca"?` (${fmtP(fr)} en fresca)`:""}. Es un punto de partida: la harina, la sal y tu heladera cambian el resultado.</p>`;
-      }
+      h += `<label class="check"><input type="checkbox" id="levAuto" ${s.levAuto?"checked":""}> ${esc(t("autoYeast"))}</label>`;
+      if (!s.levAuto) h += `<div class="fields">${numField(levName(s.leudado),"levManual","%")}</div>`;
+      else h += `<p class="hint" id="levHint">${estimateHint()}</p>`;
     }
   }
   h += `</section>`;
 
-  h += `<section class="card"><h2>Tiempo y temperatura${usesPf?" (después del amasado final)":""}</h2>
-    <div class="list"><div class="lrow lhead"><span>Etapa</span><span>Horas</span><span>°C</span><span></span></div>
+  h += `<section class="card"><h2>${esc(t("timeTemp"))}${usesPf?esc(t("afterMix")):""}</h2>
+    <div class="list"><div class="lrow lhead"><span>${esc(t("stage"))}</span><span>${esc(t("hours"))}</span><span>°C</span><span></span></div>
     ${s.etapas.map((e,i)=>`<div class="lrow">
-        <input type="text" id="e-n-${i}" data-k="etapas.${i}.nombre" data-text="1" value="${esc(e.nombre)}" aria-label="Etapa ${i+1}">
-        <span class="inp"><input id="e-h-${i}" type="number" inputmode="decimal" step="any" data-k="etapas.${i}.horas" value="${esc(e.horas)}" aria-label="Horas"></span>
-        <span class="inp"><input id="e-t-${i}" type="number" inputmode="decimal" step="any" data-k="etapas.${i}.temp" value="${esc(e.temp)}" aria-label="Temperatura"></span>
-        <button type="button" class="x" data-del-etapa="${i}" aria-label="Quitar etapa" ${s.etapas.length<2?"disabled":""}>×</button>
+        <input type="text" id="e-n-${i}" data-k="etapas.${i}.nombre" data-text="1" value="${esc(e.nombre)}" aria-label="${esc(t("stageN", i+1))}">
+        <span class="inp"><input id="e-h-${i}" type="number" inputmode="decimal" step="any" data-k="etapas.${i}.horas" value="${esc(e.horas)}" aria-label="${esc(t("hours"))}"></span>
+        <span class="inp"><input id="e-t-${i}" type="number" inputmode="decimal" step="any" data-k="etapas.${i}.temp" value="${esc(e.temp)}" aria-label="${esc(t("temperature"))}"></span>
+        <button type="button" class="x" data-del-etapa="${i}" aria-label="${esc(t("removeStage"))}" ${s.etapas.length<2?"disabled":""}>×</button>
       </div>`).join("")}
     </div>
-    <button type="button" class="linkbtn" id="addEtapa">+ Agregar etapa</button>
+    <button type="button" class="linkbtn" id="addEtapa">${esc(t("addStage"))}</button>
     ${coldChips()}
-    <p class="hint">Referencias: ambiente 20–24 °C, heladera 4 °C, bodega o vinoteca 12–16 °C.</p>
+    <p class="hint">${esc(t("refs"))}</p>
   </section>`;
 
-  const a = state.agua || (state.agua = {objetivo:24, ambiente:21, harina:21, friccion:3});
-  h += `<section class="card"><details id="dAgua" ${lsGet("masas.aguaOpen")?"open":""}><summary>Temperatura del agua</summary>
-    <div class="fields">${numField("Masa al terminar","agua.objetivo","°C")}${numField("Ambiente","agua.ambiente","°C")}${numField("Harina","agua.harina","°C")}${numField("Fricción del amasado","agua.friccion","°C")}</div>
+  if (!state.agua) state.agua = {objetivo:24, ambiente:21, harina:21, friccion:3};
+  h += `<section class="card"><details id="dAgua" ${lsGet("masas.aguaOpen")?"open":""}><summary>${esc(t("water"))}</summary>
+    <div class="fields">${numField(t("waterTarget"),"agua.objetivo","°C")}${numField(t("ambient"),"agua.ambiente","°C")}${numField(t("flourT"),"agua.harina","°C")}${numField(t("friction"),"agua.friccion","°C")}</div>
     <p class="hint" id="aguaRes"></p>
-    <p class="hint">Fricción: a mano 1–3 °C, amasadora espiral 6–10 °C, Thermomix o batidora de brazo 10–14 °C.</p>
+    <p class="hint">${esc(t("frictionHint"))}</p>
   </details></section>`;
 
   $("#form").innerHTML = h;
@@ -456,15 +639,15 @@ function coldIdx(){ return state.etapas.findIndex(e=>num(e.temp)<=8); }
 function coldChips(){
   const i = coldIdx(); if (i<0) return "";
   const h = num(state.etapas[i].horas);
-  return `<div class="sub"><h3>Horas de frío</h3><div class="seg" role="group">${[24,36,48,72].map(v=>`<button type="button" data-cold="${v}" aria-pressed="${h===v}">${v} h</button>`).join("")}</div></div>`;
+  return `<div class="sub"><h3>${esc(t("coldHours"))}</h3><div class="seg" role="group">${[24,36,48,72].map(v=>`<button type="button" data-cold="${v}" aria-pressed="${h===v}">${v} h</button>`).join("")}</div></div>`;
 }
 function renderAgua(){
   const el = $("#aguaRes"); if (!el) return;
   const a = state.agua; const pre = state.leudado==="masamadre" || (state.prefermento!=="ninguno");
   const fac = pre ? 4 : 3;
   const w = num(a.objetivo)*fac - num(a.ambiente) - num(a.harina) - num(a.friccion) - (pre ? num(a.ambiente) : 0);
-  el.innerHTML = `Usá agua a <b>${Math.round(w)} °C</b>` + (pre ? ` (contando la ${state.leudado==="masamadre"?"masa madre":PF_NAME[state.prefermento].toLowerCase()} a temperatura ambiente).` : ".")
-    + (w < 2 ? " Es muy fría: usá agua de la heladera y algo de hielo, o enfriá la harina." : "");
+  el.innerHTML = t("useWater", Math.round(w), pre ? (state.leudado==="masamadre" ? "masamadre" : state.prefermento) : null)
+    + (w < 2 ? esc(t("coldWater")) : "");
 }
 
 /* ---------- Resultados ---------- */
@@ -472,20 +655,26 @@ function stagesForPlan(){
   const s = state, list = [];
   if (s.leudado!=="masamadre" && s.prefermento!=="ninguno")
     list.push({nombre:`${PF_NAME[s.prefermento]}`, horas:num(s.pf.horas), temp:num(s.pf.temp)});
-  s.etapas.forEach(e=>list.push({nombre:e.nombre||"Etapa", horas:num(e.horas), temp:num(e.temp)}));
+  s.etapas.forEach(e=>list.push({nombre:e.nombre||D("st.stage"), horas:num(e.horas), temp:num(e.temp)}));
   return list;
 }
 function fmtWhen(d){
-  const day = d.toLocaleDateString("es-ES",{weekday:"short"}).replace(".","");
-  const t = d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
-  return `${day} ${t}`;
+  const day = d.toLocaleDateString(LOCALE[LANG],{weekday:"short"}).replace(".","");
+  const tm = d.toLocaleTimeString(LOCALE[LANG],{hour:"2-digit",minute:"2-digit",hour12:false});
+  return `${day} ${tm}`;
+}
+function endLabel(s){
+  const n = s.nombre||"";
+  if (/ooni|napol|neapol/i.test(n)) return t("endOoni");
+  if (s.leudado==="masamadre" || /pan|hogaza|focaccia|fugazz|pagnott|bread|loaf/i.test(n)) return t("endOven");
+  return t("endReady");
 }
 let lastResult = null;
 function renderOut(){
   const r = calc(state); lastResult = r;
   const s = state;
-  let h = `<div class="scale"><div class="hd"><div><div class="lbl">Masa total</div><div class="big">${fmtG(r.D)}<small>g</small></div></div>
-    <div class="meta">${s.modo==="piezas"?`${num(s.piezas)} × ${fmtG(num(s.peso))} g<br>`:""}harina ${fmtG(r.F)} g<br>hidr. ${fmtP(r.H*100)}</div></div>`;
+  let h = `<div class="scale"><div class="hd"><div><div class="lbl">${esc(t("totalDough"))}</div><div class="big">${fmtG(r.D)}<small>g</small></div></div>
+    <div class="meta">${s.modo==="piezas"?`${num(s.piezas)} × ${fmtG(num(s.peso))} g<br>`:""}${esc(t("flourMeta"))} ${fmtG(r.F)} g<br>${esc(t("hydrMeta"))} ${fmtP(r.H*100)}</div></div>`;
   r.sections.forEach(sec=>{
     h += `<div class="blk">${sec.t?`<h4>${esc(sec.t)}</h4>`:""}<table class="ing"><tbody>`;
     sec.rows.forEach(rw=>{
@@ -500,49 +689,49 @@ function renderOut(){
   const st = stagesForPlan(); const total = st.reduce((a,e)=>a+e.horas,0);
   if (!startTime){ const d=new Date(); d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0); startTime = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
   const [hh,mm] = startTime.split(":").map(Number);
-  let t = new Date(); t.setHours(hh||0, mm||0, 0, 0);
-  h += `<div class="plan"><div class="ph"><b>Plan · ${fmtN(total)} h</b><label style="display:flex;gap:6px;align-items:center;font-size:.82rem;color:var(--muted)">Empiezo a las <input type="time" id="inicio" value="${esc(startTime)}"></label></div>`;
+  let tt = new Date(); tt.setHours(hh||0, mm||0, 0, 0);
+  h += `<div class="plan"><div class="ph"><b>${esc(t("plan"))} · ${fmtN(total)} h</b><label style="display:flex;gap:6px;align-items:center;font-size:.82rem;color:var(--muted)">${esc(t("startAt"))} <input type="time" id="inicio" value="${esc(startTime)}"></label></div>`;
   if (total>0){
     h += `<div class="bar">${st.map((e,i)=>`<span style="width:${e.horas/total*100}%;background:${STAGE_COLORS[i%STAGE_COLORS.length]}"></span>`).join("")}</div>`;
   }
   h += `<ol class="steps">`;
   st.forEach((e,i)=>{
-    h += `<li><i style="background:${STAGE_COLORS[i%STAGE_COLORS.length]}"></i><span>${esc(e.nombre)} · ${fmtN(e.horas)} h a ${fmtN(e.temp)} °C</span><span class="t">${fmtWhen(t)}</span></li>`;
-    t = new Date(t.getTime() + e.horas*3600e3);
+    h += `<li><i style="background:${STAGE_COLORS[i%STAGE_COLORS.length]}"></i><span>${esc(e.nombre)} · ${fmtN(e.horas)} h ${esc(t("at"))} ${fmtN(e.temp)} °C</span><span class="t">${fmtWhen(tt)}</span></li>`;
+    tt = new Date(tt.getTime() + e.horas*3600e3);
   });
-  h += `<li class="end"><i></i><span>${/ooni|napolitana/i.test(s.nombre||"")?"Estirar y al Ooni":(s.leudado==="masamadre"||/pan|hogaza|focaccia|fugazz/i.test(s.nombre||"")?"Al horno":"Lista para estirar")}</span><span class="t">${fmtWhen(t)}</span></li></ol></div>`;
+  h += `<li class="end"><i></i><span>${esc(endLabel(s))}</span><span class="t">${fmtWhen(tt)}</span></li></ol></div>`;
 
-  h += `<div class="actions"><button class="btn" id="copiar">Copiar receta</button><span class="toast" id="copyMsg" aria-live="polite"></span></div></div>`;
+  h += `<div class="actions"><button class="btn" id="copiar">${esc(t("copy"))}</button><span class="toast" id="copyMsg" aria-live="polite"></span></div></div>`;
   $("#out").innerHTML = h;
 }
 function recipeText(){
   const r = lastResult || calc(state); const s = state;
-  let t = `${s.nombre}\n`;
-  t += s.modo==="piezas" ? `${num(s.piezas)} × ${fmtG(num(s.peso))} g · masa total ${fmtG(r.D)} g\n` : `Harina ${fmtG(r.F)} g · masa total ${fmtG(r.D)} g\n`;
+  let x = `${s.nombre}\n`;
+  x += s.modo==="piezas" ? `${num(s.piezas)} × ${fmtG(num(s.peso))} g · ${lc(t("totalDough"))} ${fmtG(r.D)} g\n` : `${t("flourT")} ${fmtG(r.F)} g · ${lc(t("totalDough"))} ${fmtG(r.D)} g\n`;
   r.sections.forEach(sec=>{
-    t += "\n" + (sec.t ? sec.t+"\n" : "");
-    sec.rows.forEach(rw=>{ if (rw.cls!=="tot") t += `- ${rw.n}: ${fmtG(rw.g)} g${rw.p!=null?` (${fmtP(rw.p)})`:""}\n`; else t += `= ${rw.n}: ${fmtG(rw.g)} g\n`; });
+    x += "\n" + (sec.t ? sec.t+"\n" : "");
+    sec.rows.forEach(rw=>{ if (rw.cls!=="tot") x += `- ${rw.n}: ${fmtG(rw.g)} g${rw.p!=null?` (${fmtP(rw.p)})`:""}\n`; else x += `= ${rw.n}: ${fmtG(rw.g)} g\n`; });
   });
-  r.notes.forEach(n=>t += `\n${n}\n`);
-  t += "\nPlan:\n"; stagesForPlan().forEach(e=>t += `- ${e.nombre}: ${fmtN(e.horas)} h a ${fmtN(e.temp)} °C\n`);
-  return t;
+  r.notes.forEach(n=>x += `\n${n}\n`);
+  x += `\n${t("plan")}:\n`; stagesForPlan().forEach(e=>x += `- ${e.nombre}: ${fmtN(e.horas)} h ${t("at")} ${fmtN(e.temp)} °C\n`);
+  return x;
 }
 
 /* ---------- Recetas ---------- */
-function visibleMine(){ return mine.filter(m=>!m.deleted).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")); }
+function visibleMine(){ return mine.filter(m=>!m.deleted).sort((a,b)=>a.nombre.localeCompare(b.nombre,LANG)); }
 function renderBar(){
   const sel = $("#receta");
   sel.innerHTML = "";
-  const g1 = document.createElement("optgroup"); g1.label = "Base";
-  PRESETS.forEach(p=>{ const o=document.createElement("option"); o.value="base:"+p.id; o.textContent=p.nombre; g1.appendChild(o); });
+  const g1 = document.createElement("optgroup"); g1.label = t("grpBase");
+  PRESET_DEFS.forEach(p=>{ const o=document.createElement("option"); o.value="base:"+p.id; o.textContent=D("p."+p.id); g1.appendChild(o); });
   sel.appendChild(g1);
   const vm = visibleMine();
-  const g2 = document.createElement("optgroup"); g2.label = vm.length ? "Mis recetas" : "Mis recetas (todavía ninguna)";
+  const g2 = document.createElement("optgroup"); g2.label = vm.length ? t("grpMine") : t("grpMineEmpty");
   vm.forEach(m=>{ const o=document.createElement("option"); o.value="mine:"+m.id; o.textContent=m.nombre; g2.appendChild(o); });
   sel.appendChild(g2);
   const val = current.kind+":"+current.id;
   if ([...sel.options].some(o=>o.value===val)) sel.value = val;
-  else { const o=document.createElement("option"); o.value="none"; o.textContent="Sin guardar"; sel.insertBefore(o, sel.firstChild); sel.value="none"; }
+  else { const o=document.createElement("option"); o.value="none"; o.textContent=t("unsaved"); sel.insertBefore(o, sel.firstChild); sel.value="none"; }
   $("#mineRow").hidden = current.kind!=="mine";
   disarm();
 }
@@ -560,7 +749,7 @@ function persistLast(){
   }
 }
 function rerenderAll(){ renderBar(); renderForm(); renderOut(); persistLast(); }
-function toast(msg){ const t=$("#toast"); t.textContent=msg; clearTimeout(toast.t); toast.t=setTimeout(()=>t.textContent="",2500); }
+function toast(msg){ const el=$("#toast"); el.textContent=msg; clearTimeout(toast.t); toast.t=setTimeout(()=>el.textContent="",2500); }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function snapshotData(){ const d = clone(state); delete d.id; return d; }
 
@@ -569,38 +758,59 @@ function togglePanel(open){
   if (open){ const i=$("#nombre"); i.value=""; i.focus(); }
 }
 function saveRecipe(){
-  let n = ($("#nombre").value||"").trim() || "Mi receta";
-  if (PRESETS.some(p=>p.nombre===n) || visibleMine().some(m=>m.nombre===n)) n = n + " (2)";
+  let n = ($("#nombre").value||"").trim() || t("defaultName");
+  if (PRESET_DEFS.some(p=>LANGS.some(l=>DATA["p."+p.id][l]===n)) || visibleMine().some(m=>m.nombre===n)) n = n + " (2)";
   state.nombre = n;
   const id = uid();
   mine.push({id, nombre:n, data:snapshotData(), updatedAt:Date.now()});
   current = {kind:"mine", id};
   togglePanel(false);
-  storeMine(); rerenderAll(); toast("Receta creada: " + n);
+  storeMine(); rerenderAll(); toast(t("created", n));
 }
 let armed=false;
-function disarm(){ armed=false; const b=$("#eliminar"); b.classList.remove("armed"); b.textContent="Eliminar"; }
+function disarm(){ armed=false; const b=$("#eliminar"); b.classList.remove("armed"); b.textContent=t("del"); }
 function deleteRecipe(){
-  if (!armed){ armed=true; const b=$("#eliminar"); b.classList.add("armed"); b.textContent="Tocá de nuevo para eliminar"; setTimeout(disarm, 4000); return; }
+  if (!armed){ armed=true; const b=$("#eliminar"); b.classList.add("armed"); b.textContent=t("delConfirm"); setTimeout(disarm, 4000); return; }
   const m = mine.find(x=>x.id===current.id);
   if (m){ m.deleted=true; m.updatedAt=Date.now(); m.data=null; }
   storeMine();
   current = {kind:"none", id:""};
-  toast("Eliminada");
+  toast(t("deleted"));
   rerenderAll();
+}
+
+/* ---------- Idioma: aplicar ---------- */
+function applyStatic(){
+  document.documentElement.lang = LANG;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>el.placeholder = t(el.dataset.i18nPh));
+  document.querySelectorAll("[data-i18n-aria]").forEach(el=>el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+  $("#langGroup").setAttribute("aria-label", t("lang"));
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===LANG)));
+  renderSync();
+}
+function setLang(l){
+  if (!LANGS.includes(l) || l===LANG) return;
+  LANG = l; lsSet("masas.lang", l);
+  localizeState();
+  $("#toast").textContent = "";
+  applyStatic(); rerenderAll();
 }
 
 /* ---------- Guardado: cuenta (db) + copia local ---------- */
 let dbRef = null, writing = false, pendingWrite = false;
-function setSync(kind, text){ const el=$("#sync"); el.className="sync "+kind; el.querySelector("span").textContent=text; }
+let syncKind = "", syncKey = "loading";
+function setSync(kind, key){ syncKind = kind; syncKey = key; renderSync(); }
+function renderSync(){ const el=$("#sync"); el.className="sync "+syncKind; el.querySelector("span").textContent=t(syncKey); }
 function storeMine(){ lsSet("masas.recetas", mine); if (dbRef) queueWrite(); }
 async function queueWrite(){
   if (writing){ pendingWrite=true; return; }
   writing = true;
   try {
     do { pendingWrite=false; await dbRef.set({items: mine, updatedAt: Date.now()}); } while(pendingWrite);
-    setSync("ok","Recetas guardadas en tu cuenta");
-  } catch(e){ setSync("local","No pude guardar en tu cuenta; quedan en este dispositivo"); }
+    setSync("ok","syncOk");
+  } catch(e){ setSync("local","syncSaveErr"); }
   writing = false;
 }
 function merge(a, b){
@@ -610,15 +820,15 @@ function merge(a, b){
 }
 const sameItems = (a,b) => JSON.stringify([...a].sort((x,y)=>x.id<y.id?-1:1)) === JSON.stringify([...b].sort((x,y)=>x.id<y.id?-1:1));
 async function initSync(){
-  if (!window.claude || !window.claude.use){ setSync("local","Recetas guardadas en este dispositivo"); return; }
+  if (!window.claude || !window.claude.use){ setSync("local","syncLocal"); return; }
   let db=null, user=null;
   try { [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]); } catch(e){}
-  if (!db || !user){ setSync("local","Recetas guardadas en este dispositivo"); return; }
+  if (!db || !user){ setSync("local","syncLocal"); return; }
   let id; try { id = await user.id(); } catch(e){}
-  if (!id){ setSync("local","Recetas guardadas en este dispositivo"); return; }
+  if (!id){ setSync("local","syncLocal"); return; }
   dbRef = db.doc(`data/users/${id}/recetas`);
-  setSync("","Sincronizando…");
-  const timer = setTimeout(()=>setSync("local","Sin conexión con tu cuenta por ahora; uso la copia de este dispositivo"), 10000);
+  setSync("","syncing");
+  const timer = setTimeout(()=>setSync("local","syncOffline"), 10000);
   dbRef.onSnapshot(snap=>{
     if (snap.metadata.fromCache && !snap.exists) return;
     if (!snap.metadata.fromCache) clearTimeout(timer);
@@ -629,9 +839,9 @@ async function initSync(){
     if (changedLocal){ renderBar(); }
     if (!snap.metadata.fromCache){
       if (!sameItems(merged, remote)) queueWrite();
-      else setSync("ok","Recetas guardadas en tu cuenta");
+      else setSync("ok","syncOk");
     }
-  }, err=>{ clearTimeout(timer); setSync("local","No pude conectar con tu cuenta; las recetas quedan en este dispositivo"); });
+  }, err=>{ clearTimeout(timer); setSync("local","syncFail"); });
 }
 
 /* ---------- Eventos ---------- */
@@ -642,9 +852,7 @@ document.addEventListener("input", e=>{
   setPath(state, k, el.dataset.text ? el.value : (el.value==="" ? "" : num(el.value)));
   if (k.startsWith("agua.")) { renderAgua(); persistLast(); return; }
   if (state.levAuto && k.startsWith("etapas.") && state.prefermento==="ninguno" && state.leudado!=="masamadre"){
-    const hint = document.querySelector("#form .check + .hint");
-    if (hint){ const fr=yeastFreshPct(state.etapas), c=LEV[state.leudado].c;
-      hint.innerHTML = `Estimado: <b>${fmtP(fr*c)}</b> de ${LEV[state.leudado].n.toLowerCase()}${state.leudado!=="fresca"?` (${fmtP(fr)} en fresca)`:""}. Es un punto de partida: la harina, la sal y tu heladera cambian el resultado.`; }
+    const hint = $("#levHint"); if (hint) hint.innerHTML = estimateHint();
   }
   renderOut(); persistLast();
 });
@@ -652,15 +860,15 @@ document.addEventListener("change", e=>{
   const el = e.target;
   if (el.id==="receta"){
     const [kind, id] = el.value.split(":");
-    if (kind==="base"){ const p=PRESETS.find(x=>x.id===id); if(p){ state=clone(p); current={kind,id}; } }
-    else if (kind==="mine"){ const m=mine.find(x=>x.id===id); if(m&&m.data){ state=Object.assign(clone(PRESETS[0]), clone(m.data), {nombre:m.nombre}); current={kind,id}; } }
+    if (kind==="base"){ const p=presetById(id); if(p){ state=p; current={kind,id}; } }
+    else if (kind==="mine"){ const m=mine.find(x=>x.id===id); if(m&&m.data){ state=Object.assign(preset(0), clone(m.data), {nombre:m.nombre}); current={kind,id}; localizeState(); } }
     rerenderAll(); return;
   }
   if (el.dataset && el.dataset.flour!==undefined){
     const i=+el.dataset.flour;
     if (el.value==="__otra"){ state.harinas[i].nombre=""; } else state.harinas[i].nombre=el.value;
     renderForm(); renderOut(); persistLast();
-    if (el.value==="__otra"){ const t=document.getElementById("h-n-"+i); if(t) t.focus(); }
+    if (el.value==="__otra"){ const x=document.getElementById("h-n-"+i); if(x) x.focus(); }
     return;
   }
   if (el.id==="levAuto"){
@@ -672,6 +880,7 @@ document.addEventListener("keydown", e=>{ if (e.target.id==="nombre" && e.key===
 document.addEventListener("toggle", e=>{ if (e.target.id==="dAgua") lsSet("masas.aguaOpen", e.target.open); }, true);
 document.addEventListener("click", e=>{
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.lang){ setLang(b.dataset.lang); return; }
   if (b.dataset.seg){
     const k=b.dataset.seg, v=b.dataset.v, prev=getPath(state,k);
     if (prev===v) return;
@@ -683,9 +892,9 @@ document.addEventListener("click", e=>{
   }
   if (b.dataset.int!==undefined){ setIntegral(+b.dataset.int); renderForm(); renderOut(); persistLast(); return; }
   if (b.dataset.cold){ const i=coldIdx(); if(i>=0){ state.etapas[i].horas=+b.dataset.cold; renderForm(); renderOut(); persistLast(); } return; }
-  if (b.id==="addHarina"){ state.harinas.push({nombre:"Harina de fuerza (súper)", pct:0}); renderForm(); renderOut(); persistLast(); return; }
+  if (b.id==="addHarina"){ state.harinas.push({nombre:D("fl.strong"), pct:0}); renderForm(); renderOut(); persistLast(); return; }
   if (b.dataset.delHarina){ state.harinas.splice(+b.dataset.delHarina,1); renderForm(); renderOut(); persistLast(); return; }
-  if (b.id==="addEtapa"){ state.etapas.push({nombre:"Etapa", horas:1, temp:22}); renderForm(); renderOut(); persistLast(); return; }
+  if (b.id==="addEtapa"){ state.etapas.push({nombre:D("st.stage"), horas:1, temp:22}); renderForm(); renderOut(); persistLast(); return; }
   if (b.dataset.delEtapa){ state.etapas.splice(+b.dataset.delEtapa,1); renderForm(); renderOut(); persistLast(); return; }
   if (b.id==="nueva"){ togglePanel($("#nuevaPanel").hidden); return; }
   if (b.id==="cancelar"){ togglePanel(false); return; }
@@ -693,7 +902,7 @@ document.addEventListener("click", e=>{
   if (b.id==="eliminar"){ deleteRecipe(); return; }
   if (b.id==="copiar"){
     const txt = recipeText(), msg=$("#copyMsg");
-    const ok=()=>{ msg.textContent="Copiada"; setTimeout(()=>msg.textContent="",2000); };
+    const ok=()=>{ msg.textContent=t("copied"); setTimeout(()=>msg.textContent="",2000); };
     try { navigator.clipboard.writeText(txt).then(ok, ()=>fallbackCopy(txt, ok)); } catch(err){ fallbackCopy(txt, ok); }
   }
 });
@@ -702,10 +911,12 @@ function fallbackCopy(txt, ok){
   document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); ok(); }catch(e){} ta.remove();
 }
 
+applyStatic();
 rerenderAll();
 initSync();
 })();
 </script>
+
 
 </body>
 </html>
